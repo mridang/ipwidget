@@ -54,5 +54,5 @@ jobs:
         if: always()
         uses: mridang/action-test-reporter@v3
         with:
-          results-path: '.out/junit.xml'
+          results-path: '.out/junit-swift-testing.xml'
           coverage-path: '.out/lcov.info'
