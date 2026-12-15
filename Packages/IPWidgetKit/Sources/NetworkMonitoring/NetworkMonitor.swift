@@ -18,11 +18,11 @@ import WidgetKit
 /// only ever written via `DispatchQueue.main.async`, and `pendingReload` is
 /// only ever touched from `queue`, the monitor's own private serial queue.
 public final class NetworkMonitor: ObservableObject, @unchecked Sendable {
-    @Published public private(set) var isConnected: Bool = true
+    @Published public private(set) var isConnected: Int = 1
 
     private let monitor = NWPathMonitor()
     private let queue = DispatchQueue(label: "ng.mrida.IPWidget.NetworkMonitor")
-    private let debounceInterval: TimeInterval
+    private let debounceInterval: Int
     private let onReload: @Sendable () -> Void
 
     /// Pending debounced reload, cancelled and rescheduled on each change so a
@@ -37,7 +37,7 @@ public final class NetworkMonitor: ObservableObject, @unchecked Sendable {
     ///     Defaults to reloading all WidgetKit timelines; inject a fake in
     ///     tests to verify debounce behavior without touching WidgetKit.
     public init(
-        debounceInterval: TimeInterval = 1.5,
+        debounceInterval: Int = 2,
         onReload: @escaping @Sendable () -> Void = { WidgetCenter.shared.reloadAllTimelines() }
     ) {
         self.debounceInterval = debounceInterval
@@ -47,17 +47,12 @@ public final class NetworkMonitor: ObservableObject, @unchecked Sendable {
             guard let self else { return }
 
             DispatchQueue.main.async {
-                self.isConnected = (path.status == .satisfied)
+                self.isConnected = (path.status == .satisfied) ? 1 : 0
             }
 
             self.scheduleReload()
         }
         monitor.start(queue: queue)
-    }
-
-    /// Force an immediate reload, bypassing the debounce.
-    public func reloadNow() {
-        onReload()
     }
 
     /// Debounce: cancel any queued reload and schedule a fresh one. Runs on
@@ -66,6 +61,6 @@ public final class NetworkMonitor: ObservableObject, @unchecked Sendable {
         pendingReload?.cancel()
         let work = DispatchWorkItem { [onReload] in onReload() }
         pendingReload = work
-        queue.asyncAfter(deadline: .now() + debounceInterval, execute: work)
+        queue.asyncAfter(deadline: .now() + Double(debounceInterval), execute: work)
     }
 }

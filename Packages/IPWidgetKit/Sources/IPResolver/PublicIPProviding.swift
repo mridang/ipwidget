@@ -15,7 +15,7 @@ public struct IpifyPublicIPProvider: PublicIPProviding {
 
     public func fetchPublicIP() async throws -> String {
         guard let url = URL(string: endpoint) else {
-            throw IPResolverError("invalid URL: \(endpoint)")
+            throw IPResolverError(message: "invalid URL: \(endpoint)", code: 1)
         }
         var request = URLRequest(url: url)
         request.timeoutInterval = 10
@@ -23,13 +23,13 @@ public struct IpifyPublicIPProvider: PublicIPProviding {
 
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-            throw IPResolverError("bad response fetching public IP")
+            throw IPResolverError(message: "bad response fetching public IP", code: 1)
         }
         guard
             let text = String(data: data, encoding: .utf8)?
                 .trimmingCharacters(in: .whitespacesAndNewlines), !text.isEmpty
         else {
-            throw IPResolverError("empty or undecodable response fetching public IP")
+            throw IPResolverError(message: "empty or undecodable response fetching public IP", code: 1)
         }
         return text
     }

@@ -14,9 +14,9 @@ public enum MapRenderer {
     public struct Style: Sendable {
         public let shadow: CIColor
         public let highlight: CIColor
-        public let jpegCompressionQuality: Double
+        public let jpegCompressionQuality: Float
 
-        public init(shadow: CIColor, highlight: CIColor, jpegCompressionQuality: Double) {
+        public init(shadow: CIColor, highlight: CIColor, jpegCompressionQuality: Float) {
             self.shadow = shadow
             self.highlight = highlight
             self.jpegCompressionQuality = jpegCompressionQuality
@@ -37,10 +37,10 @@ public enum MapRenderer {
     }
     private static let shared = SharedContext()
 
-    public static func snapshot(region: MKCoordinateRegion, size: CGSize, style: Style = .default) async -> Data? {
+    public static func snapshot(region: MKCoordinateRegion, size: Int, style: Style = .default) async -> Data? {
         let options = MKMapSnapshotter.Options()
         options.region = region
-        options.size = size
+        options.size = CGSize(width: size, height: size)
         // Satellite imagery is the only ready-made MapKit style with no place
         // labels at all; we recolor it into the duotone below.
         options.appearance = NSAppearance(named: .darkAqua)
@@ -82,6 +82,6 @@ public enum MapRenderer {
             let result = shared.context.createCGImage(output, from: output.extent)
         else { return nil }
         return NSBitmapImageRep(cgImage: result)
-            .representation(using: .jpeg, properties: [.compressionFactor: style.jpegCompressionQuality])
+            .representation(using: .jpeg, properties: [.compressionFactor: Double(style.jpegCompressionQuality)])
     }
 }

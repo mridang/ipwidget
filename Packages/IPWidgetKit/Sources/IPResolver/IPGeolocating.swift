@@ -4,17 +4,15 @@ import Foundation
 public protocol IPGeolocating: Sendable {
     /// Returns `nil` when the lookup succeeds but yields no usable result;
     /// throws when the lookup itself fails (network, bad response, decode).
-    func locate(_ address: String) async throws -> IPGeolocation?
+    func locate(address: String) async throws -> IPGeolocation?
 }
 
 public struct IPGeolocation: Sendable, Equatable {
     public let countryCode: String?
-    public let countryName: String?
     public let coordinate: Coordinate?
 
-    public init(countryCode: String?, countryName: String?, coordinate: Coordinate?) {
+    public init(countryCode: String?, coordinate: Coordinate?) {
         self.countryCode = countryCode
-        self.countryName = countryName
         self.coordinate = coordinate
     }
 }
@@ -35,12 +33,12 @@ private struct IPWhoIsResponse: Decodable {
 }
 
 /// Default geolocator: ipwho.is resolves an IP to its country and coordinates.
-public struct IPWhoIsGeolocator: IPGeolocating {
+public struct IPWhoIsLocator: IPGeolocating {
     public init() {}
 
-    public func locate(_ address: String) async throws -> IPGeolocation? {
+    public func locate(address: String) async throws -> IPGeolocation? {
         guard let url = URL(string: "https://ipwho.is/\(address)") else {
-            throw IPResolverError("invalid URL for address: \(address)")
+            throw IPResolverError(message: "invalid URL for address: \(address)", code: 1)
         }
         var request = URLRequest(url: url)
         request.timeoutInterval = 10
@@ -48,15 +46,15 @@ public struct IPWhoIsGeolocator: IPGeolocating {
 
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-            throw IPResolverError("bad response geolocating \(address)")
+            throw IPResolverError(message: "bad response geolocating \(address)", code: 1)
         }
         let decoded = try JSONDecoder().decode(IPWhoIsResponse.self, from: data)
         guard decoded.success != false else { return nil }
 
         let coordinate: Coordinate? = {
             guard let lat = decoded.latitude, let lon = decoded.longitude else { return nil }
-            return Coordinate(latitude: lat, longitude: lon)
+            return Coordinate(latitude: Float(lat), longitude: Float(lon))
         }()
-        return IPGeolocation(countryCode: decoded.countryCode, countryName: decoded.country, coordinate: coordinate)
+        return IPGeolocation(countryCode: decoded.countryCode, coordinate: coordinate)
     }
 }

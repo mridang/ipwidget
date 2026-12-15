@@ -9,23 +9,18 @@ public struct IPResolver: Sendable {
 
     public init(
         ipProvider: PublicIPProviding = IpifyPublicIPProvider(),
-        geolocator: IPGeolocating = IPWhoIsGeolocator()
+        geolocator: IPGeolocating = IPWhoIsLocator()
     ) {
         self.ipProvider = ipProvider
         self.geolocator = geolocator
     }
 
-    public func resolve() async throws -> IPInfo {
-        let address = try await ipProvider.fetchPublicIP()
+    public func resolve() async -> IPInfo? {
+        guard let address = try? await ipProvider.fetchPublicIP() else { return nil }
 
-        guard let geo = try? await geolocator.locate(address) else {
-            return IPInfo(address: address)
+        guard let geo = try? await geolocator.locate(address: address) else {
+            return IPInfo(ip: address)
         }
-        return IPInfo(
-            address: address,
-            countryCode: geo.countryCode,
-            countryName: geo.countryName,
-            coordinate: geo.coordinate
-        )
+        return IPInfo(ip: address, countryCode: geo.countryCode)
     }
 }
