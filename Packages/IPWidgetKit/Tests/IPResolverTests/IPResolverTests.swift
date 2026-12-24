@@ -115,3 +115,12 @@ func assertThrowsErrorAsync<T>(
         errorHandler(error)
     }
 }
+
+final class ReporterAnnotationTrialTests: XCTestCase {
+
+    func testReporterAnnotationTrial() {
+        let expected = 2
+
+        XCTAssertEqual(1, expected, "deliberate failure to try the annotation")
+    }
+}
