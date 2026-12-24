@@ -38,7 +38,7 @@ jobs:
       - name: Run package tests
         run: |
           mkdir -p .out
-          swift test --package-path Packages/IPWidgetKit --enable-code-coverage --xunit-output "$PWD/.out/junit.xml"
+          swift test --package-path Packages/IPWidgetKit --parallel --enable-code-coverage --xunit-output "$PWD/.out/junit.xml"
 
       - name: Export coverage
         if: always()
@@ -54,5 +54,5 @@ jobs:
         if: always()
         uses: mridang/action-test-reporter@v3
         with:
-          results-path: '.out/junit-swift-testing.xml'
+          results-path: '.out/junit*.xml'
           coverage-path: '.out/lcov.info'
